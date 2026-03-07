@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "currentlab"
+version = "0.1.0"
+description = "Python SDK for the Current Lab ocean/wind/wave data API"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["ocean", "waves", "wind", "currents", "xarray", "netcdf", "forecast"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Topic :: Scientific/Engineering :: Oceanography",
+]
+dependencies = [
+    "requests>=2.28",
+    "xarray>=2023.1",
+]
+
+[project.optional-dependencies]
+netcdf4 = ["netcdf4>=1.6"]
+scipy = ["scipy>=1.10"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "python-dotenv>=1.0",
+    "netcdf4>=1.6",
+]
+
+[project.urls]
+Homepage = "https://current-lab.com"
+Documentation = "https://docs.current-lab.com"
+Repository = "https://github.com/current-lab/current-lab-python"
+"Bug Tracker" = "https://github.com/current-lab/current-lab-python/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/currentlab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
