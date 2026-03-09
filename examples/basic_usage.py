@@ -1,5 +1,5 @@
 """
-Basic usage examples for the currentlab SDK.
+Basic usage examples for the currentlab Python library.
 
 Set CURRENT_LAB_API_KEY in your environment before running:
     export CURRENT_LAB_API_KEY="your-api-key"

@@ -1,6 +1,6 @@
 # currentlab-python
 
-Python SDK for the [Current Lab](https://current-lab.com) ocean, wind, and wave forecast data API. Call a single function and get back an [xarray](https://docs.xarray.dev) Dataset — no boilerplate needed.
+The Current Lab Python library provides convenient access to the [Current Lab](https://current-lab.com) API from Python applications. Load gridded forecast files as [xarray](https://docs.xarray.dev) datasets with a single function call.
 
 ## Installation
 
@@ -32,7 +32,9 @@ ds = currentlab.load_dataset(
 print(ds)
 ```
 
-## `load_dataset` reference
+## API Reference
+
+### `load_dataset(...)`
 
 ```python
 currentlab.load_dataset(
@@ -52,7 +54,7 @@ currentlab.load_dataset(
 | Parameter | Type | Description |
 |---|---|---|
 | `region` | `str` | Region identifier, e.g. `"oahu"` |
-| `dataset_type` | `str` | Dataset type, e.g. `"currents_surface"`, `"waves"`, `"wind"` |
+| `dataset_type` | `str` | Dataset type, e.g. `"currents_surface"`, `"wave"`, `"wind_10m"`, `"ocean_3d"` |
 | `dataset_source` | `str` | Model/source selection. Default `"auto"` lets the server pick the best available source |
 | `file_format` | `str` | File format to request. Default `"netcdf"` |
 | `run_date` | `str` | Forecast run date as `"YYYY-MM-DD"`, or `"latest"`. Default `"latest"` |
@@ -67,26 +69,26 @@ Returns an `xr.Dataset`.
 
 ### Stream into memory (no file saved)
 
-Data is downloaded to a temporary file, fully loaded into memory, and the temp file is cleaned up automatically.
+A temporary file is created and streamed into memory. The file is deleted after the dataset is closed.
 
 ```python
-ds = currentlab.load_dataset(region="oahu", dataset_type="waves")
+ds = currentlab.load_dataset(region="oahu", dataset_type="wave")
 ```
 
-### Save to a directory
+### Save to a directory (cached)
 
-The filename is taken from the API response (`file_name` field). On subsequent calls with the same arguments, the existing file is used without re-downloading.
+File name is derived from the API response.
 
 ```python
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="waves",
+    dataset_type="wave",
     run_date="2025-03-01",
     save_dir="./data",
 )
 ```
 
-### Save to a specific path
+### Save to a specific file path (cached)
 
 ```python
 ds = currentlab.load_dataset(
@@ -96,13 +98,13 @@ ds = currentlab.load_dataset(
 )
 ```
 
-### Specific run date
+### Request a specific run date
 
 ```python
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="wind",
-    run_date="2025-03-01",
+    dataset_type="wind_10m",
+    run_date="2026-03-09",
 )
 ```
 
@@ -139,17 +141,16 @@ except CurrentLabDownloadError as e:
     print(f"Download failed: {e}")
 ```
 
-All SDK exceptions inherit from `currentlab.CurrentLabError`.
+All exceptions inherit from `currentlab.CurrentLabError`.
 
-## Single-file usage
-
-If you prefer not to install the package, you can copy `src/currentlab/` into your project and import it directly. The runtime dependencies are `requests`, `xarray`, and `netcdf4`.
 
 ## Development
 
 ```bash
 git clone https://github.com/current-lab/currentlab-python
 cd currentlab-python
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```

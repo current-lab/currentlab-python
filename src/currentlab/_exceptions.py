@@ -1,5 +1,5 @@
 class CurrentLabError(Exception):
-    """Base exception for the Current Lab SDK."""
+    """Base exception for the Current Lab Python library."""
 
 
 class CurrentLabAuthError(CurrentLabError):

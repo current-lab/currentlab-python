@@ -1,4 +1,4 @@
-"""currentlab — Python SDK for the Current Lab ocean/wind/wave data API."""
+"""currentlab — Python library for the Current Lab API."""
 
 from ._client import RunDate, load_dataset
 from ._exceptions import (
