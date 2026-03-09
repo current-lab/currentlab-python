@@ -7,7 +7,10 @@ name = "currentlab"
 version = "0.1.0"
 description = "Python library for the Current Lab API"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "LICENSE" }
+authors = [
+    { name = "Current Lab", email = "info@current-lab.com" },
+]
 requires-python = ">=3.9"
 keywords = ["ocean", "waves", "wind", "currents", "xarray", "netcdf", "forecast"]
 classifiers = [
