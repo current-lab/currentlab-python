@@ -107,15 +107,15 @@ def load_dataset(
         dest = Path(save_path)
         if not dest.exists():
             download_to_path(download_url, dest)
-        return xr.open_dataset(dest)
+        return xr.open_dataset(dest, engine="netcdf4")
 
     if save_dir is not None:
         dest = Path(save_dir) / remote_filename
         if not dest.exists():
             download_to_path(download_url, dest)
-        return xr.open_dataset(dest)
+        return xr.open_dataset(dest, engine="netcdf4")
 
     # No save location — stream to a temp file, load fully into memory, then clean up.
     with temp_download(download_url) as tmp_path:
-        with xr.open_dataset(tmp_path) as ds:
+        with xr.open_dataset(tmp_path, engine="netcdf4") as ds:
             return ds.load()

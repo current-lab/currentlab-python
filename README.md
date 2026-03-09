@@ -8,14 +8,6 @@ Python SDK for the [Current Lab](https://current-lab.com) ocean, wind, and wave 
 pip install currentlab
 ```
 
-A NetCDF backend is required to open datasets. Install one alongside the SDK:
-
-```bash
-pip install "currentlab[netcdf4]"   # recommended
-# or
-pip install "currentlab[scipy]"
-```
-
 ## Authentication
 
 Set your API key as an environment variable:
@@ -151,13 +143,13 @@ All SDK exceptions inherit from `currentlab.CurrentLabError`.
 
 ## Single-file usage
 
-If you prefer not to install the package, you can copy `src/currentlab/` into your project and import it directly. The only runtime dependencies are `requests` and `xarray` (plus a NetCDF backend).
+If you prefer not to install the package, you can copy `src/currentlab/` into your project and import it directly. The runtime dependencies are `requests`, `xarray`, and `netcdf4`.
 
 ## Development
 
 ```bash
-git clone https://github.com/current-lab/current-lab-python
-cd current-lab-python
+git clone https://github.com/current-lab/currentlab-python
+cd currentlab-python
 pip install -e ".[dev]"
 pytest
 ```
