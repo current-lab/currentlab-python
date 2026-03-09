@@ -23,6 +23,38 @@ def _resolve_api_key(api_key: str | None) -> str:
     return key
 
 
+def _format_validation_error(response: requests.Response) -> str | None:
+    """Extract a concise validation message from a 422 API response."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+
+    detail = payload.get("detail")
+    if not isinstance(detail, list):
+        return None
+
+    messages: list[str] = []
+    for item in detail:
+        if not isinstance(item, dict):
+            continue
+        loc = item.get("loc")
+        msg = item.get("msg")
+        input_value = item.get("input")
+
+        field = loc[-1] if isinstance(loc, list) and loc else None
+        if isinstance(field, str) and isinstance(msg, str):
+            line = f"{field}: {msg}"
+            if input_value is not None:
+                line += f" (received: {input_value!r})"
+            messages.append(line)
+
+    if not messages:
+        return None
+
+    return "API validation failed: " + "; ".join(messages)
+
+
 def request_gridded_file(
     region: str,
     dataset_type: str,
@@ -65,6 +97,10 @@ def request_gridded_file(
     try:
         response.raise_for_status()
     except requests.HTTPError as exc:
+        if response.status_code == 422:
+            validation_message = _format_validation_error(response)
+            if validation_message:
+                raise CurrentLabAPIError(validation_message) from exc
         raise CurrentLabAPIError(
             f"API request failed with HTTP {response.status_code}: {response.text}"
         ) from exc

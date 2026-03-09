@@ -8,6 +8,7 @@ Set CURRENT_LAB_API_KEY in your environment before running:
 import numpy as np
 
 import currentlab
+from currentlab import CurrentLabAPIError, CurrentLabAuthError, CurrentLabDownloadError
 
 # ---------------------------------------------------------------------------
 # 1. Stream directly into memory — no file is saved to disk
@@ -41,8 +42,9 @@ ds = currentlab.load_dataset(
 # ---------------------------------------------------------------------------
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="waves",
-    run_date="2025-03-01",
+    dataset_type="wave",
+    dataset_source="highres",
+    run_date="2026-03-09",
     save_dir="./data",
 )
 
@@ -61,10 +63,9 @@ print(ds["speed"].max().item(), "m/s max surface current speed")
 # ---------------------------------------------------------------------------
 # 6. Error handling
 # ---------------------------------------------------------------------------
-from currentlab import CurrentLabAPIError, CurrentLabAuthError, CurrentLabDownloadError
 
 try:
-    ds = currentlab.load_dataset(region="oahu", dataset_type="currents_surface")
+    ds = currentlab.load_dataset(region="fake_region", dataset_type="currents_surface")
 except CurrentLabAuthError:
     print("Check your CURRENT_LAB_API_KEY.")
 except CurrentLabAPIError as e:
