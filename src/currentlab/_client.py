@@ -6,7 +6,7 @@ from typing import Optional, Union
 
 import xarray as xr
 
-from ._api import DEFAULT_BASE_URL, request_gridded_file
+from ._api import DEFAULT_BASE_URL, request_gridded_files
 from ._download import download_to_path, temp_download
 
 RunDate = Union[str, date, datetime]
@@ -15,21 +15,18 @@ RunDate = Union[str, date, datetime]
 def _coerce_run_date(run_date: RunDate) -> str:
     """Normalise run_date to the YYYY-MM-DD string the API expects.
 
-    ``datetime`` is intentionally handled before ``date`` because
-    ``datetime`` is a subclass of ``date``.
+    ``datetime`` is a subclass of ``date``, so both are handled by the same branch
+    and the time component is dropped.
     """
-    if isinstance(run_date, datetime):
-        return run_date.strftime("%Y-%m-%d")
     if isinstance(run_date, date):
         return run_date.strftime("%Y-%m-%d")
-    return run_date  # already a string (e.g. "latest" or "YYYY-MM-DD")
+    return run_date
 
 
 def load_dataset(
     region: str,
-    dataset_type: str,
-    dataset_source: str = "auto",
-    file_format: str = "netcdf",
+    product: str,
+    source: str = "auto",
     run_date: RunDate = "latest",
     *,
     save_dir: Optional[Union[str, Path]] = None,
@@ -37,31 +34,29 @@ def load_dataset(
     api_key: Optional[str] = None,
     base_url: str = DEFAULT_BASE_URL,
 ) -> xr.Dataset:
-    """Load a Current Lab gridded forecast dataset as an xarray Dataset.
+    """Load a Current Lab gridded forecast file as an xarray Dataset.
 
     Parameters
     ----------
     region : str
-        Region identifier, e.g. ``"oahu"``.
-    dataset_type : str
-        Dataset type, e.g. ``"currents_surface"``, ``"waves"``, ``"wind"``.
-    dataset_source : str, optional
-        Model or data source. Defaults to ``"auto"`` (server-selected best source).
-    file_format : str, optional
-        File format to request. Defaults to ``"netcdf"``.
+        Region identifier, e.g. ``"oahu"``. Your accessible regions are listed by
+        the ``/v1/auth/permissions`` endpoint.
+    product : str
+        One of ``"currents_surface"``, ``"wind_10m"``, ``"wave"``, ``"ocean_3d"``.
+    source : str, optional
+        Dataset source. Defaults to ``"auto"`` (server-selected best source).
     run_date : str, date, or datetime, optional
-        Forecast run date. Accepts a ``datetime.date``, ``datetime.datetime``
-        (time component is ignored), or a ``"YYYY-MM-DD"`` string. Pass
-        ``"latest"`` to request the most recent available run. Defaults to
-        ``"latest"``.
+        Forecast run date as a ``datetime.date``, ``datetime.datetime`` (time
+        component is ignored), ``"YYYY-MM-DD"`` string, or ``"latest"`` for the
+        most recent run. Defaults to ``"latest"``.
     save_dir : str or Path, optional
         Directory in which to save the downloaded file. The filename is taken from
         the API response. If the file already exists it is loaded without
         re-downloading. Mutually exclusive with *save_path*.
     save_path : str or Path, optional
         Exact file path to save the download to. If the file already exists it is
-        loaded without re-downloading. Takes precedence over *save_dir* if both are
-        somehow provided (raises ``ValueError`` instead — pass one or the other).
+        loaded directly, without calling the API. Mutually exclusive with
+        *save_dir*.
     api_key : str, optional
         Current Lab API key. Defaults to the ``CURRENT_LAB_API_KEY`` environment
         variable.
@@ -77,45 +72,39 @@ def load_dataset(
     --------
     Stream directly into memory (no file saved):
 
-    >>> ds = currentlab.load_dataset(region="oahu", dataset_type="currents_surface")
+    >>> ds = currentlab.load_dataset(region="oahu", product="currents_surface")
 
     Save to a directory and reuse on subsequent calls:
 
-    >>> ds = currentlab.load_dataset(
-    ...     region="oahu",
-    ...     dataset_type="waves",
-    ...     save_dir="./data",
-    ... )
+    >>> ds = currentlab.load_dataset(region="oahu", product="wave", save_dir="./data")
     """
     if save_dir is not None and save_path is not None:
         raise ValueError("Provide either save_dir or save_path, not both.")
 
-    file_info = request_gridded_file(
+    if save_path is not None and Path(save_path).exists():
+        return xr.open_dataset(Path(save_path), engine="netcdf4")
+
+    response = request_gridded_files(
         region=region,
-        dataset_type=dataset_type,
-        dataset_source=dataset_source,
-        file_format=file_format,
+        product=product,
+        source=source,
+        file_format="netcdf",
         run_date=_coerce_run_date(run_date),
         api_key=api_key,
         base_url=base_url,
     )
+    file_info = min(response["files"], key=lambda f: f.get("sequence_id", 0))
+    download_url: str = file_info["url"]
 
-    download_url: str = file_info["download_url"]
-    remote_filename: str = file_info["file_name"]
-
-    if save_path is not None:
-        dest = Path(save_path)
+    if save_path is not None or save_dir is not None:
+        if save_path is not None:
+            dest = Path(save_path)
+        else:
+            dest = Path(save_dir) / file_info["file_name"]
         if not dest.exists():
             download_to_path(download_url, dest)
         return xr.open_dataset(dest, engine="netcdf4")
 
-    if save_dir is not None:
-        dest = Path(save_dir) / remote_filename
-        if not dest.exists():
-            download_to_path(download_url, dest)
-        return xr.open_dataset(dest, engine="netcdf4")
-
-    # No save location — stream to a temp file, load fully into memory, then clean up.
     with temp_download(download_url) as tmp_path:
         with xr.open_dataset(tmp_path, engine="netcdf4") as ds:
             return ds.load()

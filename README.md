@@ -27,7 +27,7 @@ import currentlab
 
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="currents_surface",
+    product="currents_surface",
 )
 print(ds)
 ```
@@ -39,9 +39,8 @@ print(ds)
 ```python
 currentlab.load_dataset(
     region,
-    dataset_type,
-    dataset_source="auto",
-    file_format="netcdf",
+    product,
+    source="auto",
     run_date="latest",
     *,
     save_dir=None,
@@ -53,15 +52,16 @@ currentlab.load_dataset(
 
 | Parameter | Type | Description |
 |---|---|---|
-| `region` | `str` | Region identifier, e.g. `"oahu"` |
-| `dataset_type` | `str` | Dataset type, e.g. `"currents_surface"`, `"wave"`, `"wind_10m"`, `"ocean_3d"` |
-| `dataset_source` | `str` | Model/source selection. Default `"auto"` lets the server pick the best available source |
-| `file_format` | `str` | File format to request. Default `"netcdf"` |
-| `run_date` | `str` | Forecast run date as `"YYYY-MM-DD"`, or `"latest"`. Default `"latest"` |
-| `save_dir` | `str \| Path` | Directory to save the downloaded file. Filename is derived from the API response. File is reused on subsequent calls if it already exists |
-| `save_path` | `str \| Path` | Exact path to save the file to. Reused on subsequent calls if it already exists. Mutually exclusive with `save_dir` |
+| `region` | `str` | Region identifier, e.g. `"oahu"`. Your accessible regions are listed by `/v1/auth/permissions` |
+| `product` | `str` | One of `"currents_surface"`, `"wind_10m"`, `"wave"`, `"ocean_3d"` |
+| `source` | `str` | Dataset source. Default `"auto"` lets the server pick the best available source |
+| `run_date` | `str \| date \| datetime` | Forecast run date as `"YYYY-MM-DD"` or `"latest"`. Default `"latest"` |
+| `save_dir` | `str \| Path` | Directory to save the downloaded file. Filename comes from the API response. File is reused on subsequent calls if it already exists |
+| `save_path` | `str \| Path` | Exact path to save the file to. If the file exists it is opened directly without calling the API. Mutually exclusive with `save_dir` |
 | `api_key` | `str` | API key override. Falls back to `CURRENT_LAB_API_KEY` env var |
 | `base_url` | `str` | API base URL override (useful for testing) |
+
+Files are always requested in NetCDF format.
 
 Returns an `xr.Dataset`.
 
@@ -72,7 +72,7 @@ Returns an `xr.Dataset`.
 A temporary file is created and streamed into memory. The file is deleted after the dataset is closed.
 
 ```python
-ds = currentlab.load_dataset(region="oahu", dataset_type="wave")
+ds = currentlab.load_dataset(region="oahu", product="wave")
 ```
 
 ### Save to a directory (cached)
@@ -82,7 +82,7 @@ File name is derived from the API response.
 ```python
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="wave",
+    product="wave",
     run_date="2025-03-01",
     save_dir="./data",
 )
@@ -93,7 +93,7 @@ ds = currentlab.load_dataset(
 ```python
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="currents_surface",
+    product="currents_surface",
     save_path="./data/oahu_currents_latest.nc",
 )
 ```
@@ -103,7 +103,7 @@ ds = currentlab.load_dataset(
 ```python
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="wind_10m",
+    product="wind_10m",
     run_date="2026-03-09",
 )
 ```
@@ -116,7 +116,7 @@ The returned object is a standard xarray Dataset, so the full xarray API is avai
 import numpy as np
 import currentlab
 
-ds = currentlab.load_dataset(region="oahu", dataset_type="currents_surface")
+ds = currentlab.load_dataset(region="oahu", product="currents_surface")
 
 # Compute current speed from u/v components
 ds["speed"] = np.hypot(ds["u"], ds["v"])
@@ -132,7 +132,7 @@ print(ds["speed"].max().item())
 from currentlab import CurrentLabAuthError, CurrentLabAPIError, CurrentLabDownloadError
 
 try:
-    ds = currentlab.load_dataset(region="oahu", dataset_type="currents_surface")
+    ds = currentlab.load_dataset(region="oahu", product="currents_surface")
 except CurrentLabAuthError:
     print("Check your CURRENT_LAB_API_KEY.")
 except CurrentLabAPIError as e:

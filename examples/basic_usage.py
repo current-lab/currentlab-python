@@ -15,7 +15,7 @@ from currentlab import CurrentLabAPIError, CurrentLabAuthError, CurrentLabDownlo
 # ---------------------------------------------------------------------------
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="currents_surface",
+    product="currents_surface",
 )
 print(ds)
 
@@ -24,7 +24,7 @@ print(ds)
 # ---------------------------------------------------------------------------
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="currents_surface",
+    product="currents_surface",
     save_dir="./data",
 )
 
@@ -33,7 +33,7 @@ ds = currentlab.load_dataset(
 # ---------------------------------------------------------------------------
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="currents_surface",
+    product="currents_surface",
     save_path="./data/oahu_currents_latest.nc",
 )
 
@@ -42,8 +42,8 @@ ds = currentlab.load_dataset(
 # ---------------------------------------------------------------------------
 ds = currentlab.load_dataset(
     region="oahu",
-    dataset_type="wave",
-    dataset_source="highres",
+    product="wave",
+    source="highres",
     run_date="2026-03-09",
     save_dir="./data",
 )
@@ -51,7 +51,7 @@ ds = currentlab.load_dataset(
 # ---------------------------------------------------------------------------
 # 5. Working with the dataset
 # ---------------------------------------------------------------------------
-ds = currentlab.load_dataset(region="oahu", dataset_type="currents_surface")
+ds = currentlab.load_dataset(region="oahu", product="currents_surface")
 
 # Compute current speed from u/v components
 ds["speed"] = np.hypot(ds["u"], ds["v"])
@@ -65,7 +65,7 @@ print(ds["speed"].max().item(), "m/s max surface current speed")
 # ---------------------------------------------------------------------------
 
 try:
-    ds = currentlab.load_dataset(region="fake_region", dataset_type="currents_surface")
+    ds = currentlab.load_dataset(region="fake_region", product="currents_surface")
 except CurrentLabAuthError:
     print("Check your CURRENT_LAB_API_KEY.")
 except CurrentLabAPIError as e:
